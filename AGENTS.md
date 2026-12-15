@@ -30,6 +30,8 @@ All project documentation and comments are in English.
 
 - `tiurl/app/page.js` — server-rendered landing page and product copy.
 - `tiurl/app/layout.js` — canonical/social metadata, JSON-LD structured data, global CSS import, and background layers.
+- `tiurl/proxy.js` — payment webhook request logging and response markers without credential values.
+- `tiurl/app/v1/payments/{razorpay,cashfree}/webhook/route.js` — direct public webhook routes that work without API-host path rewriting.
 - `tiurl/components/Analytics.js` — consent-aware Microsoft Clarity integration across marketing, documentation, legal pages, and dashboard. Consent is stored in `tiurl_analytics_consent` localStorage.
 - `tiurl/app/sitemap.js`, `robots.js`, and `manifest.js` — XML sitemap, crawler rules, and web manifest. Dashboard and payment-confirmation routes are noindex.
 - `tiurl/app/opengraph-image.js` — generated 1200×630 Open Graph/Twitter image.
