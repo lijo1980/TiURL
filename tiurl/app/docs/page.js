@@ -176,6 +176,7 @@ export default function DocsPage() {
             </ol>
             <p>Provider confirmation can take a short time. The pricing displayed includes the configured tax for your billing country. Subscription charges are handled by the payment provider.</p>
             <p>To cancel, open Profile → Subscription management. Razorpay supports immediate or end-of-cycle cancellation; Cashfree cancellation is immediate. Your account plan changes after provider confirmation.</p>
+            <p>Provider webhook URLs are <code>https://www.tiurl.in/api/v1/payments/razorpay/webhook</code> and <code>https://www.tiurl.in/api/v1/payments/cashfree/webhook</code>.</p>
           </section>
 
           <section id="errors">

@@ -75,8 +75,8 @@ Tools:
 Pro and Scale support recurring USD subscriptions through Cashfree and Razorpay. Users provide a billing phone with country code. Razorpay creates or reuses a customer and links customer_id. Cashfree receives customer_phone. Cashfree is the left/default provider and Razorpay is the alternate. Plan activation and cancellation are applied only after signed, deduplicated provider webhooks.
 
 Webhook endpoints:
-- https://api.tiurl.in/v1/payments/razorpay/webhook
-- https://api.tiurl.in/v1/payments/cashfree/webhook
+- https://www.tiurl.in/api/v1/payments/razorpay/webhook
+- https://www.tiurl.in/api/v1/payments/cashfree/webhook
 
 ## Email notifications
 
