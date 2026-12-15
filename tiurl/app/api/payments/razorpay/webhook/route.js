@@ -17,7 +17,11 @@ export async function POST(req) {
   const signature = req.headers.get("x-razorpay-signature") || "";
   const expected = crypto.createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET || "").update(raw).digest("hex");
   if (!safeEqual(signature, expected)) {
-    return NextResponse.json({ error: "invalid_signature" }, { status: 401 });
+    await reportError("webhook:razorpay:signature", new Error("Invalid webhook signature; delivery acknowledged without processing"), {
+      eventKey: "invalid-signature",
+      razorpayEventId: req.headers.get("x-razorpay-event-id"),
+    });
+    return NextResponse.json({ ok: true, processed: false });
   }
   const payload = JSON.parse(raw);
   const eventKey = req.headers.get("x-razorpay-event-id") || crypto.createHash("sha256").update(raw).digest("hex");

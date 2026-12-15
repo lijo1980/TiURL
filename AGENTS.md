@@ -107,7 +107,7 @@ There are no `test`, `lint`, or `format` scripts and no separate development dep
 | `POST /api/shorten` | Accepts `{ "url": "https://example.com" }`. Returns 201 with code, short URL, target, timestamps, plan, link type, revoke token, and quota. Invalid input returns 400; quota exhaustion returns 429. |
 | `POST /api/payments/checkout` | Session-authenticated Razorpay or Cashfree recurring checkout for Pro/Scale. Both providers accept billing phone customer details; Razorpay uses a customer record and `customer_id`. |
 | `GET /api/payments/config` | Public currency, tax, Cashfree mode, and configured-provider flags. |
-| `POST /api/payments/razorpay/webhook` | Razorpay HMAC-SHA256 verification and subscription lifecycle processing. |
+| `POST /api/payments/razorpay/webhook` | Razorpay HMAC-SHA256 verification and subscription lifecycle processing. Invalid signatures are logged and acknowledged with 200 without processing, preventing provider retries; valid events process normally. |
 | `POST /api/payments/cashfree/webhook` | Cashfree timestamped HMAC-SHA256 verification and subscription/payment lifecycle processing. |
 | `GET /api/links/:code` | Returns public metadata, clicks, and active/expired status. Unknown or revoked codes return 404. Expired records have a null target. |
 | `DELETE /api/links/:code` | Requires `x-revoke-token`. Bad tokens return 403; success discards the destination and token and returns 204. |
