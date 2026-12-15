@@ -1,0 +1,11 @@
+.git
+.next
+node_modules
+data
+postgres
+shots
+dev.log
+.env
+.env.*
+Dockerfile
+compose.yaml

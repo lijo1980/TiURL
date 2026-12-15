@@ -1,0 +1,9 @@
+skills/
+**/node_modules/
+**/.next/
+**/.env*
+**/data/
+**/postgres/
+**/backups/
+*.log
+.publish/

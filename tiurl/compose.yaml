@@ -1,0 +1,86 @@
+x-email-environment: &email-environment
+  SMTP_HOST: ${SMTP_HOST:?SMTP_HOST must be set}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:?SMTP_USER must be set}
+  SMTP_PASS: ${SMTP_PASS:?SMTP_PASS must be set}
+  EMAIL_FROM: ${EMAIL_FROM:-TiURL <help@tiurl.in>}
+  ALERT_EMAIL: ${ALERT_EMAIL:-help@tiurl.in}
+  PAYMENT_MODE: ${PAYMENT_MODE:-LIVE}
+  PAYMENT_CURRENCY: ${PAYMENT_CURRENCY:-USD}
+  TAX_RATE: ${TAX_RATE:-}
+  TAX: ${TAX:-}
+  TAX_COUNTRY: ${TAX_COUNTRY:-}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?RAZORPAY_KEY_ID must be set}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?RAZORPAY_KEY_SECRET must be set}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:?RAZORPAY_WEBHOOK_SECRET must be set}
+  RAZORPAY_PRO_PLAN_ID: ${RAZORPAY_PRO_PLAN_ID:-}
+  RAZORPAY_SCALE_PLAN_ID: ${RAZORPAY_SCALE_PLAN_ID:-}
+  CASHFREE_CLIENT_ID: ${CASHFREE_CLIENT_ID:?CASHFREE_CLIENT_ID must be set}
+  CASHFREE_CLIENT_SECRET: ${CASHFREE_CLIENT_SECRET:?CASHFREE_CLIENT_SECRET must be set}
+  CASHFREE_WEBHOOK_SECRET: ${CASHFREE_WEBHOOK_SECRET:-}
+  CASHFREE_ENV: ${CASHFREE_ENV:-production}
+  CASHFREE_API_VERSION: ${CASHFREE_API_VERSION:-2025-01-01}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tiurl}
+      POSTGRES_USER: ${POSTGRES_USER:-tiurl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *email-environment
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tiurl}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tiurl}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  worker:
+    build: .
+    command: ["node", "worker/notifications.mjs"]
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *email-environment
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tiurl}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tiurl}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    command: ["/bin/sh", "/usr/local/bin/tiurl-backup"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tiurl}
+      POSTGRES_USER: ${POSTGRES_USER:-tiurl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup.sh:/usr/local/bin/tiurl-backup:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
