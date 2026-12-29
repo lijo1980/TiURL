@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 
 const SESSION_EVENT = "tiurl:session";
 
-// Keeps the header and the account card in step without a reload.
-export function announceSession(user) {
-  window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: user }));
+// Call whenever someone signs in or out, so the whole page follows.
+export function announceSession({ user = null, quota = null } = {}) {
+  window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: { user, quota } }));
 }
 
 export function onSessionChange(listener) {
@@ -20,21 +20,47 @@ export default function NavAuth({ loginHref }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // A sign-in or sign-out on the page is newer than this first lookup.
-    let outdated = false;
-    const unsubscribe = onSessionChange((next) => {
-      outdated = true;
-      setUser(next);
+    let email; // undefined until the first lookup answers
+    let version = 0; // a lookup is dropped if the session changed meanwhile
+    const unsubscribe = onSessionChange((session) => {
+      version += 1;
+      email = session.user?.email ?? null;
+      setUser(session.user);
     });
-    fetch("/api/auth/session")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && !outdated) setUser(data.user);
-      })
-      .catch(() => {});
+
+    async function check() {
+      const asked = version;
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (asked !== version) return;
+        const found = data.user?.email ?? null;
+        if (email === undefined) {
+          email = found;
+          setUser(data.user);
+        } else if (found !== email) {
+          announceSession(data);
+        }
+      } catch {
+        // Offline: keep what is on screen and try again on the next visit.
+      }
+    }
+
+    // Catch sign-ins and sign-outs made in another tab or before going back.
+    function recheck() {
+      if (document.visibilityState === "visible") check();
+    }
+    check();
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("focus", recheck);
+    window.addEventListener("pageshow", recheck);
     return () => {
-      outdated = true;
+      version += 1;
       unsubscribe();
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("focus", recheck);
+      window.removeEventListener("pageshow", recheck);
     };
   }, []);
 
@@ -42,7 +68,7 @@ export default function NavAuth({ loginHref }) {
     setBusy(true);
     try {
       const res = await fetch("/api/auth/logout", { method: "POST" });
-      if (res.ok) announceSession(null);
+      if (res.ok) announceSession();
     } catch {
       // The button stays as "log out" so it can be tried again.
     } finally {

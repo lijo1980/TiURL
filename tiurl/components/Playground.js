@@ -46,26 +46,27 @@ export default function Playground() {
     };
   }, []);
 
+  // The one place the card reacts to a sign-in or sign-out: nothing from the
+  // previous session may stay on screen.
   useEffect(
     () =>
-      onSessionChange((next) => {
-        if (next) return;
-        setUser(null);
-        setQuota(null);
+      onSessionChange((session) => {
+        setUser(session.user);
+        setQuota(session.quota);
+        setResult(null);
+        setError(null);
+        setAuthError("");
         setApiKey("");
-        setNote("Logged out. New links now use the anonymous 48-hour tier.");
+        setPassword("");
+        setOtp("");
+        setOtpSent(false);
+        setNote(session.user ? "" : "Logged out. New links now use the anonymous 48-hour tier.");
       }),
     []
   );
 
   function completeAuthentication(data) {
-    announceSession(data.user);
-    setUser(data.user);
-    setQuota(data.quota);
-    setPassword("");
-    setOtp("");
-    setOtpSent(false);
-    setError(null);
+    announceSession(data);
   }
 
   function changeAuthMode(mode) {
@@ -183,7 +184,7 @@ export default function Playground() {
     try {
       const res = await fetch("/api/auth/logout", { method: "POST" });
       if (res.ok) {
-        announceSession(null);
+        announceSession();
       } else {
         setAuthError("Could not log out. Try again.");
       }
