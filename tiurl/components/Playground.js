@@ -103,7 +103,11 @@ export default function Playground() {
         body: JSON.stringify({ email, mode: authMode }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (res.status === 429 && authMode === "login") {
+        // A code was requested recently, so let the user enter it.
+        setAuthError(`${data.message} Enter the latest code from your email.`);
+        setOtpSent(true);
+      } else if (!res.ok) {
         setAuthError(data.message || "Could not send the OTP.");
       } else {
         setOtp("");
@@ -314,18 +318,19 @@ export default function Playground() {
                 </button>
               </form>
             ) : (
-              <form className={otpSent ? "auth-form" : "auth-form otp-request"} onSubmit={otpSent ? verifyOtp : requestOtp}>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  aria-label="Email address"
-                  autoComplete="email"
-                  maxLength={254}
-                  readOnly={otpSent}
-                  required
-                />
+              <form className="auth-form otp-request" onSubmit={otpSent ? verifyOtp : requestOtp}>
+                {!otpSent && (
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    aria-label="Email address"
+                    autoComplete="email"
+                    maxLength={254}
+                    required
+                  />
+                )}
                 {otpSent && (
                   <input
                     type="text"
@@ -364,7 +369,7 @@ export default function Playground() {
               {otpSent && (
                 <>
                   <span>OTP sent to {email} · valid for 10 minutes</span>
-                  <button className="auth-link" type="button" onClick={() => { setOtpSent(false); setOtp(""); if (authMode === "signup") setAuthMethod("password"); }}>
+                  <button className="auth-link" type="button" onClick={() => { setOtpSent(false); setOtp(""); setAuthError(""); if (authMode === "signup") setAuthMethod("password"); }}>
                     change email
                   </button>
                 </>
