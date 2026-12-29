@@ -5,7 +5,6 @@ import {
   getAdminMetrics,
   isSuperadmin,
   listAccounts,
-  permissionsForUser,
 } from "@/lib/admin";
 import { getDb } from "@/lib/db";
 import {
@@ -22,6 +21,16 @@ export const dynamic = "force-dynamic";
 // Every tool declares all three hints explicitly; ChatGPT app review rejects tools that omit one.
 // openWorldHint marks tools that change what is publicly reachable on the internet.
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+
+// Sent to the model on initialize. ChatGPT app review reads it: keep it to how the tools
+// fit together, with nothing about sign-in or credentials and nothing that varies by user.
+const SERVER_INSTRUCTIONS = [
+  "TiURL creates and manages short links for the signed-in account.",
+  "Use shorten_url to shorten an http or https URL.",
+  "Use list_links to see the account's links, their click counts and their expiry dates.",
+  "revoke_link takes a code from shorten_url or list_links.",
+  "Revoking is permanent, so confirm the link with the user first.",
+].join(" ");
 
 const TOOLS = [
   {
@@ -221,7 +230,7 @@ export async function POST(req) {
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-03-26",
       capabilities: { tools: { listChanged: false } },
       serverInfo: { name: "tiurl", version: "1.2.0" },
-      instructions: `Use OAuth or an account API key. Permitted tools: ${permissionsForUser(user).join(", ")}.`,
+      instructions: SERVER_INSTRUCTIONS,
     });
   }
   if (method === "ping") return rpcResult(id, {});
