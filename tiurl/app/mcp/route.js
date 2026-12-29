@@ -19,9 +19,14 @@ import { discardLink, getLink } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
+// Every tool declares all three hints explicitly; ChatGPT app review rejects tools that omit one.
+// openWorldHint marks tools that change what is publicly reachable on the internet.
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+
 const TOOLS = [
   {
     name: "shorten_url",
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: "Create a short URL using the authenticated TiURL account.",
     inputSchema: {
       type: "object",
@@ -32,6 +37,7 @@ const TOOLS = [
   },
   {
     name: "list_links",
+    annotations: READ_ONLY,
     description: "List links owned by the authenticated TiURL account.",
     inputSchema: {
       type: "object",
@@ -44,6 +50,7 @@ const TOOLS = [
   },
   {
     name: "revoke_link",
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: "Revoke a link owned by the authenticated TiURL account.",
     inputSchema: {
       type: "object",
@@ -54,6 +61,7 @@ const TOOLS = [
   },
   {
     name: "get_current_user",
+    annotations: READ_ONLY,
     description: "Return the authenticated account's email, role, subscription plan, and permitted MCP tools.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
@@ -62,6 +70,7 @@ const TOOLS = [
 const ADMIN_TOOLS = [
   {
     name: "list_accounts",
+    annotations: READ_ONLY,
     description: "Superadmin only. List TiURL accounts with plan, role, link count, and active subscriptions.",
     inputSchema: {
       type: "object",
@@ -75,6 +84,7 @@ const ADMIN_TOOLS = [
   },
   {
     name: "get_admin_metrics",
+    annotations: READ_ONLY,
     description: "Superadmin only. Return customer, URL, subscription, and active-subscription MRR metrics.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
