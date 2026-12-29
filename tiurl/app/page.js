@@ -1,5 +1,6 @@
 import Playground from "@/components/Playground";
 import CopyButton from "@/components/CopyButton";
+import NavAuth from "@/components/NavAuth";
 import PaymentButtons from "@/components/PaymentButtons";
 
 const CURL = `curl -X POST https://api.tiurl.in/v1/shorten \\
@@ -59,7 +60,7 @@ function Nav() {
           <a className="hide-s" href="#api">api</a>
           <a className="hide-s" href="#mcp">mcp</a>
           <a href="#pricing">pricing</a>
-          <a className="nav-cta" href="#account">log in</a>
+          <NavAuth loginHref="#account" />
         </div>
       </div>
     </nav>

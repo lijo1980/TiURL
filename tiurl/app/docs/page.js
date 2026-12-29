@@ -1,4 +1,5 @@
 import CopyButton from "@/components/CopyButton";
+import NavAuth from "@/components/NavAuth";
 
 export const metadata = {
   title: "Documentation · tiurl.in",
@@ -65,7 +66,7 @@ export default function DocsPage() {
           <div className="nav-links">
             <a className="hide-s" href="/#api">api</a>
             <a className="hide-s" href="/#mcp">mcp</a>
-            <a className="nav-cta" href="/#account">log in</a>
+            <NavAuth loginHref="/#account" />
           </div>
         </div>
       </nav>

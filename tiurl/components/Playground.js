@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CopyButton from "./CopyButton";
+import { announceSession, onSessionChange } from "./NavAuth";
 
 export default function Playground() {
   const [url, setUrl] = useState("");
@@ -45,7 +46,20 @@ export default function Playground() {
     };
   }, []);
 
+  useEffect(
+    () =>
+      onSessionChange((next) => {
+        if (next) return;
+        setUser(null);
+        setQuota(null);
+        setApiKey("");
+        setNote("Logged out. New links now use the anonymous 48-hour tier.");
+      }),
+    []
+  );
+
   function completeAuthentication(data) {
+    announceSession(data.user);
     setUser(data.user);
     setQuota(data.quota);
     setPassword("");
@@ -169,10 +183,7 @@ export default function Playground() {
     try {
       const res = await fetch("/api/auth/logout", { method: "POST" });
       if (res.ok) {
-        setUser(null);
-        setQuota(null);
-        setApiKey("");
-        setNote("Logged out. New links now use the anonymous 48-hour tier.");
+        announceSession(null);
       } else {
         setAuthError("Could not log out. Try again.");
       }

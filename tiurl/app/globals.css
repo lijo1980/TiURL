@@ -139,6 +139,13 @@ body {
   padding: 8px 14px;
 }
 
+button.nav-cta {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: inherit;
+  cursor: pointer;
+}
+
 .nav-cta:hover {
   background: #14312b;
 }
