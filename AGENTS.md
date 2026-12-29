@@ -61,6 +61,7 @@ All project documentation and comments are in English.
 - `tiurl/app/mcp/route.js` — streamable HTTP JSON MCP endpoint with API-key/OAuth authentication, account tools, identity reporting, and role-filtered admin tools.
 - `tiurl/lib/admin.js` — sole-superadmin identity checks, account permissions, paginated account summaries, and customer/URL/subscription/MRR queries. Admin functions enforce authorization independently of MCP dispatch.
 - `tiurl/app/.well-known/oauth-{authorization-server,protected-resource}/route.js` — OAuth authorization-server and MCP protected-resource discovery. The resource metadata is also available under `/mcp`.
+- `tiurl/app/.well-known/openai-apps-challenge/route.js` — plain-text OpenAI domain-verification token for the ChatGPT app submission.
 - `tiurl/app/oauth/register/route.js` — dynamic registration for public OAuth clients using HTTPS or loopback redirect URIs.
 - `tiurl/app/oauth/authorize/page.js` and `components/OAuthAuthorize.js` — session-aware sign-in and explicit MCP consent.
 - `tiurl/app/oauth/authorize/confirm/route.js` — validated consent, one-time authorization codes, and RFC 9207 issuer responses.
