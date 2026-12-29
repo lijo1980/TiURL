@@ -23,8 +23,7 @@ const GONE = `HTTP/2 410 Gone
 const MCP_JSON = `{
   "mcpServers": {
     "tiurl": {
-      "url": "https://mcp.tiurl.in/mcp",
-      "headers": { "Authorization": "Bearer sk_live_9f2…" }
+      "url": "https://mcp.tiurl.in/mcp"
     }
   }
 }`;
@@ -254,6 +253,7 @@ function Mcp() {
     { name: "shorten_url", args: "({ url })", out: "→ { short, expires_at }" },
     { name: "list_links", args: "({ status })", out: "→ paginated link inventory" },
     { name: "revoke_link", args: "({ code })", out: "→ revoked on demand" },
+    { name: "get_current_user", args: "({})", out: "→ email, role, plan, permissions" },
   ];
 
   return (
@@ -261,8 +261,8 @@ function Mcp() {
       <div className="kicker">hosted mcp</div>
       <h2 className="section-title">Hosted MCP. Ready for your agent.</h2>
       <p className="section-lede">
-        Use our hosted MCP server with Claude Desktop, Cursor, or any MCP client. Create an API key
-        from your account card, then connect to <a className="inline-code" href="https://mcp.tiurl.in/mcp">https://mcp.tiurl.in/mcp</a>.
+        Use our hosted MCP server with Claude Desktop, Cursor, or any MCP client. Connect to <a className="inline-code" href="https://mcp.tiurl.in/mcp">https://mcp.tiurl.in/mcp</a>,
+        choose OAuth and approve access in your browser, or use an API key from your account card.
         Your account plan and quota apply to every tool call.
       </p>
       <div className="mcp-grid">
@@ -277,8 +277,9 @@ function Mcp() {
             ))}
           </div>
           <p className="section-lede" style={{ marginTop: 26, fontSize: 15 }}>
-            In Claude.ai, add a custom connector, choose <strong>Sign-in method → API Key</strong>,
-            and paste your raw key. No extra header, npm package, or local server is needed.
+            In Claude.ai, add a custom connector and choose <strong>OAuth</strong> to sign in and
+            approve access in your browser. Clients without OAuth can still use an API key. No npm
+            package or local server is needed.
           </p>
         </div>
         <div>

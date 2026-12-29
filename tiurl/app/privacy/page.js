@@ -86,7 +86,7 @@ const sections = [
     paragraphs: ["We use personal information for the following purposes:"],
     items: [
       "Providing the Service: creating short links, resolving redirects, enforcing expiry, counting clicks, supporting revocation, and operating API and MCP access.",
-      "Account and credential management: authenticating requests, managing quotas, and maintaining account and plan settings.",
+      "Account and credential management: authenticating requests, managing roles and quotas, maintaining account and plan settings, and restricting administrative account and business-metric access to the designated superadmin.",
       "Security and abuse prevention: detecting spam, phishing, malware, fraud, rate-limit abuse, unauthorized access, and other misuse.",
       "Billing and administration: processing payments, issuing invoices, managing subscriptions, and maintaining financial records.",
       "Support: responding to inquiries, troubleshooting, and communicating service notices.",

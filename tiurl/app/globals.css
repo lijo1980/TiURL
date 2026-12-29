@@ -1761,6 +1761,110 @@ details.faq p {
   border-bottom: 0;
 }
 
+/* ---------- OAuth authorization ---------- */
+.oauth-page {
+  width: min(100%, 640px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 36px 24px 48px;
+}
+
+.oauth-card {
+  margin-top: 52px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card-2);
+  padding: 30px;
+}
+
+.oauth-card h1 {
+  margin: 14px 0 24px;
+  color: var(--head);
+  font-size: clamp(30px, 6vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.oauth-card > p,
+.oauth-login-copy,
+.oauth-consent > p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.oauth-card .auth-toggle {
+  width: fit-content;
+  margin-top: 18px;
+}
+
+.oauth-card .auth-form,
+.oauth-card .auth-form.otp-request {
+  grid-template-columns: 1fr;
+}
+
+.oauth-account {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 18px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.oauth-account strong {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.oauth-account .auth-link {
+  margin-left: auto;
+}
+
+.oauth-permissions {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0;
+  padding-left: 22px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.oauth-permissions li::marker {
+  color: var(--cyan);
+}
+
+.oauth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.oauth-actions .btn {
+  margin-top: 0;
+  cursor: pointer;
+}
+
+.oauth-footnote {
+  margin-top: 18px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .oauth-page { padding: 24px 16px 36px; }
+  .oauth-card { margin-top: 34px; padding: 22px; }
+  .oauth-account .auth-link { margin-left: 0; }
+}
+
 /* ---------- analytics consent ---------- */
 .analytics-consent {
   position: fixed;

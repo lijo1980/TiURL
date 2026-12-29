@@ -32,7 +32,7 @@ Create: POST https://api.tiurl.in/v1/shorten with Authorization: Bearer sk_live_
 
 ## Hosted MCP
 
-For Claude.ai, add a custom connector with URL https://mcp.tiurl.in/mcp, select Sign-in method → API Key, and paste the raw sk_live_... key. Do not use Other options → Add extra header or a Bearer prefix. For Desktop/Cursor, configure Authorization: Bearer sk_live_your_key. Tools: shorten_url, list_links, revoke_link. No npm package or local MCP server is required.
+For Claude.ai, add a custom connector with URL https://mcp.tiurl.in/mcp, choose OAuth sign-in, and approve access in the browser after signing in with OTP or a password. MCP OAuth uses authorization codes with S256 PKCE, dynamic client registration, resource indicators, one-hour access tokens, and rotating refresh tokens. API keys remain supported: choose API Key and paste the raw sk_live_... key, or configure Authorization: Bearer sk_live_your_key for Desktop/Cursor. Tools: shorten_url, list_links, revoke_link, get_current_user. The sole designated superadmin also receives list_accounts and get_admin_metrics for customer, URL, billing, and active-subscription MRR reporting; regular accounts receive 403 for admin calls. No npm package or local MCP server is required.
 
 ## Support
 

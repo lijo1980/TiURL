@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { roleForEmail } from "@/lib/admin";
 import { getDb, withTransaction } from "@/lib/db";
 
 export class OtpError extends Error {
@@ -89,11 +90,11 @@ export async function verifyOtp(email, purpose, code) {
         return { error: new OtpError("password_required", "Create your registration with an email and password first.") };
       }
       const inserted = await client.query(
-        `INSERT INTO users (email, password_hash, plan, email_verified_at, created_at)
-         VALUES ($1, $2, 'free', NOW(), NOW())
+        `INSERT INTO users (email, password_hash, plan, role, email_verified_at, created_at)
+         VALUES ($1, $2, 'free', $3, NOW(), NOW())
          ON CONFLICT (email) DO NOTHING
-         RETURNING id, email, plan`,
-        [email, challenge.password_hash]
+         RETURNING id, email, plan, role`,
+        [email, challenge.password_hash, roleForEmail(email)]
       );
       if (inserted.rows.length === 0) {
         return { error: new OtpError("account_exists", "An account already uses this email. Log in instead.", 409) };
@@ -102,7 +103,7 @@ export async function verifyOtp(email, purpose, code) {
     } else {
       const existing = await client.query(
         `UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW())
-         WHERE email = $1 RETURNING id, email, plan`,
+         WHERE email = $1 RETURNING id, email, plan, role`,
         [email]
       );
       if (existing.rows.length === 0) {

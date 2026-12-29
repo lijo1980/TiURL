@@ -1,6 +1,20 @@
 import { NextResponse } from "next/server";
-import { getApiUser } from "@/lib/auth";
+import {
+  AdminAccessError,
+  currentUserPayload,
+  getAdminMetrics,
+  isSuperadmin,
+  listAccounts,
+  permissionsForUser,
+} from "@/lib/admin";
 import { getDb } from "@/lib/db";
+import {
+  getMcpResourceMetadataUrl,
+  getMcpUser,
+  mcpAuthenticateHeader,
+  MCP_CORS_HEADERS,
+} from "@/lib/oauth";
+import { createShortUrl } from "@/lib/shorten";
 import { discardLink, getLink } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -38,14 +52,47 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "get_current_user",
+    description: "Return the authenticated account's email, role, subscription plan, and permitted MCP tools.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
 ];
 
-function rpcResult(id, result, status = 200) {
-  return NextResponse.json({ jsonrpc: "2.0", id, result }, { status });
+const ADMIN_TOOLS = [
+  {
+    name: "list_accounts",
+    description: "Superadmin only. List TiURL accounts with plan, role, link count, and active subscriptions.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        search: { type: "string", description: "Optional email search" },
+        limit: { type: "number", minimum: 1, maximum: 100, default: 50 },
+        offset: { type: "number", minimum: 0, default: 0 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_admin_metrics",
+    description: "Superadmin only. Return customer, URL, subscription, and active-subscription MRR metrics.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+];
+
+function availableTools(user) {
+  return isSuperadmin(user) ? [...TOOLS, ...ADMIN_TOOLS] : TOOLS;
 }
 
-function rpcError(id, code, message, status = 200) {
-  return NextResponse.json({ jsonrpc: "2.0", id, error: { code, message } }, { status });
+function rpcResult(id, result, status = 200) {
+  return NextResponse.json({ jsonrpc: "2.0", id, result }, { status, headers: MCP_CORS_HEADERS });
+}
+
+function rpcError(id, code, message, status = 200, headers = {}) {
+  return NextResponse.json(
+    { jsonrpc: "2.0", id, error: { code, message } },
+    { status, headers: { ...MCP_CORS_HEADERS, ...headers } }
+  );
 }
 
 function toolPayload(data, isError = false) {
@@ -64,20 +111,8 @@ function baseUrl(req) {
 
 async function callTool(req, user, name, args) {
   if (name === "shorten_url") {
-    const response = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/shorten`, {
-      method: "POST",
-      headers: {
-        authorization: req.headers.get("authorization") || "",
-        "api-key": req.headers.get("api-key") || req.headers.get("x-api-key") || "",
-        "content-type": "application/json",
-        host: req.headers.get("host") || "mcp.tiurl.in",
-        "x-forwarded-host": req.headers.get("host") || "mcp.tiurl.in",
-        "x-forwarded-proto": req.headers.get("x-forwarded-proto") || "http",
-      },
-      body: JSON.stringify({ url: args?.url }),
-    });
-    const data = await response.json();
-    return toolPayload(data, !response.ok);
+    const result = await createShortUrl({ url: args?.url, user, req });
+    return toolPayload(result.data, result.status < 200 || result.status >= 300);
   }
 
   if (name === "list_links") {
@@ -121,6 +156,10 @@ async function callTool(req, user, name, args) {
     return toolPayload({ code, status: "revoked" });
   }
 
+  if (name === "get_current_user") return toolPayload(currentUserPayload(user));
+  if (name === "list_accounts") return toolPayload(await listAccounts(user, args));
+  if (name === "get_admin_metrics") return toolPayload(await getAdminMetrics(user));
+
   return toolPayload({ error: "unknown_tool", message: `Unknown tool: ${name}` }, true);
 }
 
@@ -129,9 +168,16 @@ export async function GET() {
     service: "tiurl-mcp",
     endpoint: "/mcp",
     transport: "streamable-http-json",
-    authentication: "Authorization: Bearer sk_live_..., api-key: sk_live_..., or X-API-Key: sk_live_...",
-    tools: TOOLS.map((tool) => tool.name),
-  });
+    authentication: {
+      oauth: getMcpResourceMetadataUrl(),
+      api_key: "Authorization: Bearer sk_live_..., api-key: sk_live_..., or X-API-Key: sk_live_...",
+    },
+    tools: [...TOOLS, ...ADMIN_TOOLS].map((tool) => tool.name),
+  }, { headers: MCP_CORS_HEADERS });
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: MCP_CORS_HEADERS });
 }
 
 export async function POST(req) {
@@ -146,22 +192,37 @@ export async function POST(req) {
     return rpcError(id, -32600, "Invalid JSON-RPC request", 400);
   }
   if (method.startsWith("notifications/")) {
-    return new NextResponse(null, { status: 202 });
+    return new NextResponse(null, { status: 202, headers: MCP_CORS_HEADERS });
   }
+
+  const user = await getMcpUser(req);
+  if (!user) {
+    return rpcError(
+      id,
+      -32001,
+      "A valid API key or OAuth access token is required.",
+      401,
+      { "www-authenticate": mcpAuthenticateHeader() }
+    );
+  }
+
   if (method === "initialize") {
     return rpcResult(id, {
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-03-26",
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "tiurl", version: "1.0.0" },
-      instructions: "Use an account API key as a bearer token to shorten, list, and revoke TiURL links.",
+      serverInfo: { name: "tiurl", version: "1.2.0" },
+      instructions: `Use OAuth or an account API key. Permitted tools: ${permissionsForUser(user).join(", ")}.`,
     });
   }
   if (method === "ping") return rpcResult(id, {});
-  if (method === "tools/list") return rpcResult(id, { tools: TOOLS });
+  if (method === "tools/list") return rpcResult(id, { tools: availableTools(user) });
   if (method !== "tools/call") return rpcError(id, -32601, "Method not found");
 
-  const user = await getApiUser(req);
-  if (!user) return rpcError(id, -32001, "A valid bearer API key is required.", 401);
-  const result = await callTool(req, user, params.name, params.arguments || {});
-  return rpcResult(id, result);
+  try {
+    const result = await callTool(req, user, params.name, params.arguments || {});
+    return rpcResult(id, result);
+  } catch (error) {
+    if (!(error instanceof AdminAccessError)) throw error;
+    return rpcError(id, -32003, "Superadmin access required.", 403);
+  }
 }

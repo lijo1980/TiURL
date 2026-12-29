@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { roleForEmail } from "@/lib/admin";
 import { getDb } from "@/lib/db";
 
 export const SESSION_COOKIE = "tiurl_session";
@@ -26,11 +27,11 @@ function verifyPassword(password, stored) {
 export async function createAccount(email, password) {
   const db = await getDb();
   const { rows } = await db.query(
-    `INSERT INTO users (email, password_hash, plan, created_at)
-     VALUES ($1, $2, 'free', NOW())
+    `INSERT INTO users (email, password_hash, plan, role, created_at)
+     VALUES ($1, $2, 'free', $3, NOW())
      ON CONFLICT (email) DO NOTHING
-     RETURNING id, email, plan`,
-    [email, hashPassword(password)]
+     RETURNING id, email, plan, role`,
+    [email, hashPassword(password), roleForEmail(email)]
   );
   return rows[0] || null;
 }
@@ -39,7 +40,7 @@ export async function verifyLogin(email, password) {
   const db = await getDb();
   const { rows } = await db.query("SELECT * FROM users WHERE email = $1", [email]);
   if (!rows[0] || !verifyPassword(password, rows[0].password_hash)) return null;
-  return { id: rows[0].id, email: rows[0].email, plan: rows[0].plan };
+  return { id: rows[0].id, email: rows[0].email, plan: rows[0].plan, role: rows[0].role };
 }
 
 function hashToken(token) {
@@ -63,7 +64,7 @@ export async function getSessionUser(req) {
   if (!token) return null;
   const db = await getDb();
   const { rows } = await db.query(
-    `SELECT users.id, users.email, users.name, users.billing_phone, users.plan, users.plan_renews_at
+    `SELECT users.id, users.email, users.name, users.billing_phone, users.plan, users.role, users.plan_renews_at
      FROM sessions JOIN users ON users.id = sessions.user_id
      WHERE sessions.token_hash = $1 AND sessions.expires_at > NOW()`,
     [hashToken(token)]
@@ -111,7 +112,7 @@ export async function getApiUser(req) {
     [hashToken(apiKey)]
   );
   if (!rows[0]) return null;
-  const user = await db.query("SELECT id, email, name, billing_phone, plan, plan_renews_at FROM users WHERE id = $1", [rows[0].user_id]);
+  const user = await db.query("SELECT id, email, name, billing_phone, plan, role, plan_renews_at FROM users WHERE id = $1", [rows[0].user_id]);
   return user.rows[0] || null;
 }
 

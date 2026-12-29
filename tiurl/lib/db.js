@@ -22,6 +22,7 @@ async function initialize(pool) {
       billing_phone TEXT,
       password_hash TEXT,
       plan TEXT NOT NULL DEFAULT 'free',
+      role TEXT NOT NULL DEFAULT 'user',
       plan_renews_at TIMESTAMPTZ,
       email_verified_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL
@@ -59,7 +60,14 @@ async function initialize(pool) {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS billing_phone TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_renews_at TIMESTAMPTZ;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
     ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+
+    UPDATE users
+    SET role = CASE WHEN email = 'lijo@versalence.ai' THEN 'superadmin' ELSE 'user' END
+    WHERE role IS DISTINCT FROM CASE WHEN email = 'lijo@versalence.ai' THEN 'superadmin' ELSE 'user' END;
+
+    CREATE UNIQUE INDEX IF NOT EXISTS users_single_superadmin_idx ON users(role) WHERE role = 'superadmin';
 
     CREATE TABLE IF NOT EXISTS system_events (
       id BIGSERIAL PRIMARY KEY,
@@ -126,6 +134,65 @@ async function initialize(pool) {
     );
 
     CREATE INDEX IF NOT EXISTS api_keys_user_idx ON api_keys(user_id);
+
+    CREATE TABLE IF NOT EXISTS oauth_clients (
+      client_id TEXT PRIMARY KEY,
+      client_name TEXT NOT NULL,
+      client_uri TEXT,
+      redirect_uris JSONB NOT NULL,
+      grant_types JSONB NOT NULL,
+      response_types JSONB NOT NULL,
+      scope TEXT NOT NULL,
+      token_endpoint_auth_method TEXT NOT NULL,
+      created_ip TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS oauth_clients_ip_created_idx ON oauth_clients(created_ip, created_at);
+
+    CREATE TABLE IF NOT EXISTS oauth_authorization_codes (
+      code_hash TEXT PRIMARY KEY,
+      client_id TEXT NOT NULL REFERENCES oauth_clients(client_id) ON DELETE CASCADE,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      redirect_uri TEXT NOT NULL,
+      code_challenge TEXT NOT NULL,
+      scope TEXT NOT NULL,
+      resource TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ
+    );
+
+    CREATE INDEX IF NOT EXISTS oauth_codes_expiry_idx ON oauth_authorization_codes(expires_at);
+
+    CREATE TABLE IF NOT EXISTS oauth_access_tokens (
+      token_hash TEXT PRIMARY KEY,
+      client_id TEXT NOT NULL REFERENCES oauth_clients(client_id) ON DELETE CASCADE,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      scope TEXT NOT NULL,
+      resource TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      last_used_at TIMESTAMPTZ,
+      revoked_at TIMESTAMPTZ
+    );
+
+    CREATE INDEX IF NOT EXISTS oauth_access_user_idx ON oauth_access_tokens(user_id);
+    CREATE INDEX IF NOT EXISTS oauth_access_expiry_idx ON oauth_access_tokens(expires_at);
+
+    CREATE TABLE IF NOT EXISTS oauth_refresh_tokens (
+      token_hash TEXT PRIMARY KEY,
+      client_id TEXT NOT NULL REFERENCES oauth_clients(client_id) ON DELETE CASCADE,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      scope TEXT NOT NULL,
+      resource TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      revoked_at TIMESTAMPTZ
+    );
+
+    CREATE INDEX IF NOT EXISTS oauth_refresh_user_idx ON oauth_refresh_tokens(user_id);
+    CREATE INDEX IF NOT EXISTS oauth_refresh_expiry_idx ON oauth_refresh_tokens(expires_at);
 
     CREATE TABLE IF NOT EXISTS otp_challenges (
       id TEXT PRIMARY KEY,

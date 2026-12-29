@@ -48,23 +48,33 @@ Revoke: curl -X DELETE https://api.tiurl.in/v1/links/kX92ab -H "x-revoke-token: 
 
 ## MCP configuration
 
-For Claude.ai, open Customize → Connectors → Add custom connector. Enter https://mcp.tiurl.in/mcp and name TiURL MCP. Under Sign-in method, select API Key and paste the raw sk_live_... key. Do not use Other options → Add extra header and do not add a Bearer prefix. Select Add.
+For Claude.ai, open Customize → Connectors → Add custom connector. Enter https://mcp.tiurl.in/mcp and name TiURL MCP. Choose OAuth sign-in, then sign in to TiURL in the browser with OTP or a password and select Allow access. OAuth 2.1 uses authorization codes with S256 PKCE, dynamic client registration, resource indicators, one-hour access tokens, and rotating refresh tokens.
 
-For Claude Desktop or Cursor, use this optional JSON configuration:
+For Claude Desktop or Cursor with OAuth support, use this JSON configuration and complete the browser sign-in:
 
 {
   "mcpServers": {
     "tiurl": {
-      "url": "https://mcp.tiurl.in/mcp",
-      "headers": { "Authorization": "Bearer sk_live_your_key" }
+      "url": "https://mcp.tiurl.in/mcp"
     }
   }
 }
+
+For clients that do not support OAuth, select API Key in Claude.ai and paste the raw sk_live_... key, or add this header to the Desktop/Cursor configuration:
+
+"headers": { "Authorization": "Bearer sk_live_your_key" }
+
+OAuth discovery:
+- Resource metadata: https://mcp.tiurl.in/.well-known/oauth-protected-resource/mcp
+- Authorization server metadata: https://www.tiurl.in/.well-known/oauth-authorization-server
 
 Tools:
 - shorten_url({url}): create an account short link.
 - list_links({status, limit}): list active, expired, revoked, or all account links.
 - revoke_link({code}): revoke a link owned by the account.
+- get_current_user({}): return email, role, subscription plan, renewal date, and permitted tools.
+
+The designated superadmin also receives list_accounts({search, limit, offset}) and get_admin_metrics({}). Account results contain identity, role, plan, verification and creation dates, link count, and active subscriptions. Metrics include customer counts by plan, URL counts including anonymous and free-generated links, click totals, subscription counts, and active-subscription MRR grouped by currency and provider. MRR includes gross, tax, and net cents. Regular accounts receive 403 for these admin tools.
 
 ## HTTP statuses
 

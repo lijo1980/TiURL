@@ -19,6 +19,14 @@ const REVOKE_EXAMPLE = `curl -X DELETE https://api.tiurl.in/v1/links/kX92ab \\
 const MCP_EXAMPLE = `{
   "mcpServers": {
     "tiurl": {
+      "url": "https://mcp.tiurl.in/mcp"
+    }
+  }
+}`;
+
+const MCP_API_KEY_EXAMPLE = `{
+  "mcpServers": {
+    "tiurl": {
       "url": "https://mcp.tiurl.in/mcp",
       "headers": {
         "Authorization": "Bearer sk_live_your_key"
@@ -133,19 +141,23 @@ export default function DocsPage() {
           <section id="mcp">
             <h2>6. Connect the hosted MCP server</h2>
             <ol className="docs-steps">
-              <li>Create an API key as described above.</li>
               <li>In Claude.ai, open <strong>Customize → Connectors → Add custom connector</strong>.</li>
               <li>Enter <code>https://mcp.tiurl.in/mcp</code> as the Server URL and <strong>TiURL MCP</strong> as the name.</li>
-              <li>Under <strong>Sign-in method</strong>, select <strong>API Key</strong> and paste your raw <code>sk_live_...</code> key. Do not add <code>Bearer</code> or use <strong>Other options → Add extra header</strong>.</li>
-              <li>Select <strong>Add</strong>. For Claude Desktop or Cursor, you can use the JSON configuration below instead.</li>
+              <li>Choose <strong>OAuth</strong> as the sign-in method. Your browser opens TiURL's secure authorization page.</li>
+              <li>Sign in with your email OTP or password, review the requested MCP permissions, and select <strong>Allow access</strong>.</li>
+              <li>Return to your MCP client. It receives and refreshes tokens automatically; no raw key is copied into the client configuration.</li>
             </ol>
-            <CodeExample title="optional: Claude Desktop / Cursor configuration" code={MCP_EXAMPLE} />
-            <p>The hosted endpoint is <a href="https://mcp.tiurl.in/mcp">https://mcp.tiurl.in/mcp</a>. No npm package or local server is needed.</p>
+            <CodeExample title="Claude Desktop / Cursor OAuth configuration" code={MCP_EXAMPLE} />
+            <p>For a client without OAuth support, create an API key as described above. In Claude.ai, choose <strong>Sign-in method → API Key</strong> and paste the raw key, or use this configuration:</p>
+            <CodeExample title="alternative: API-key configuration" code={MCP_API_KEY_EXAMPLE} />
+            <p>The hosted endpoint is <a href="https://mcp.tiurl.in/mcp">https://mcp.tiurl.in/mcp</a>. OAuth uses authorization codes with S256 PKCE, dynamic client registration, resource indicators, one-hour access tokens, and rotating refresh tokens. Discovery is available at <code>https://mcp.tiurl.in/.well-known/oauth-protected-resource/mcp</code> and <code>https://www.tiurl.in/.well-known/oauth-authorization-server</code>. No npm package or local server is needed.</p>
             <ul>
               <li><strong>shorten_url:</strong> create an account short link.</li>
               <li><strong>list_links:</strong> list active, expired, revoked, or all account links.</li>
               <li><strong>revoke_link:</strong> revoke a link owned by your account.</li>
+              <li><strong>get_current_user:</strong> return your email, role, subscription plan, renewal date, and permitted MCP tools.</li>
             </ul>
+            <p>The designated superadmin also receives <strong>list_accounts</strong> for paginated account searches and <strong>get_admin_metrics</strong> for customer counts, URL counts by plan, subscriptions, and active-subscription monthly recurring revenue with gross, tax, and net amounts. Regular accounts cannot list other accounts or access admin metrics; direct admin tool calls return 403.</p>
           </section>
 
           <section id="plans">
@@ -190,7 +202,7 @@ export default function DocsPage() {
                   <tr><td>302</td><td>The short link is redirecting to its destination.</td></tr>
                   <tr><td>400</td><td>The request or destination URL is invalid.</td></tr>
                   <tr><td>401</td><td>Login, OTP, session, or bearer key is missing or invalid.</td></tr>
-                  <tr><td>403</td><td>The revoke token is invalid.</td></tr>
+                  <tr><td>403</td><td>The revoke token is invalid or superadmin access is required.</td></tr>
                   <tr><td>404</td><td>The link or account does not exist.</td></tr>
                   <tr><td>410</td><td>The link existed but has expired.</td></tr>
                   <tr><td>422</td><td>The payment provider could not start checkout.</td></tr>
